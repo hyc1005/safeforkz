@@ -7,9 +7,30 @@
 1. 在会话中加载 [英文 Skill](child-safety-comic/SKILL.md)，描述场景。例如说「我家孩子滑滑梯有点危险」。助手会先让你在「等出口空了再滑」「坐稳、脚朝前」「滑到底后离开出口」等教学目标中选一个。
 2. 确定目标后，选故事画到哪里，例如「画到两人碰一下」或「继续画到大人过来」。助手会从两边的结局倒推过程，再给出格数和分镜供确认。
 3. 确认后逐格生成。使用外部工具时，每次复制一格的英文提示词，按清单保存为 `r1-left.png`、`r1-right.png` 等。能上传参考图时，后续各格可附上已选定的起始格。按每格的动作说明核对，遮住接触点或画错动作时单独重画该格。
-4. 将同一故事的单格放进一个目录。安装 Python 3 和 Pillow 9.1 或更高版本后，在仓库根目录运行 `python child-safety-comic/scripts/assemble.py panels --rows 3 --output comic.png`。把 `panels` 换成图片目录，行数可选 2、3、4，输出使用新文件名。脚本接受 PNG、JPEG 和 WebP，保留完整画面并加白色格间距。
+4. 在仓库根目录，用 Python 3 和 Pillow 9.1+ 对单格建立验收记录，再生成预览。将下列命令中的 `panels` 换成图片目录，行数按已确认的分镜选择 2、3 或 4，输出使用新文件名。
+
+```sh
+python child-safety-comic/scripts/assemble.py panels --rows 3 --start-review review.json
+python child-safety-comic/scripts/assemble.py panels --rows 3 --output preview.png
+```
+
+助手在记录中填写每格的分镜条件（`condition`）、实际看见的证据（`evidence`）和结果（`status`）。仅通过的格子标为 `passed`。换图后重新建立记录并复查相邻格。验收预览时缩至约 360 像素宽，分别遮住一列，把实际读出的动作和结局填入 `columns` 对应一侧。两列都通过后，将预览命令打印的哈希填入 `preview_sha256`，再正式导出。
+
+```sh
+python child-safety-comic/scripts/assemble.py panels --rows 3 --review review.json --output comic.png
+```
 
 想在另一款能对话的生图工具里从头选择，可以先粘贴 [英文交互提示词](child-safety-comic/references/interactive-prompt.txt)，再描述场景。只接收生图指令的工具可直接使用选定后的英文画稿提示词。
+
+## 楼梯漫画实测记录
+
+一次 6-luna 独立生图测试使用了完整的六格分镜。首版出现了三类问题，子 Agent 最初仍认为画面符合分镜。
+
+- **动作不够明确。** 危险格的前脚悬在下一级踏面上方，像在正常下楼。重画后能看出双脚离开踏面，但仍难以辨认哪只脚错过了哪一级。验收现在需要同时指出目标踏面、鞋底的位置和失去支撑的姿势。
+- **连续性有偏差。** 首版楼梯从木色变成灰蓝色，左列末格的下楼方向反转。重画修正了方向和主要配色，但首行左右的扶手结构和衣服口袋仍不同。支持参考图时，两列共用同一张起始参考图，验收时对照实际画面检查这些细节。
+- **验收判断过宽。** 修订版的睁眼处仍有难以分辨的虹膜和瞳孔。子 Agent 将六格全部标为通过，拼图脚本随即导出。现在逐格检查明确要求排除容易误读的动作，并在全尺寸查看眼睛和其他画面细节。脚本核对记录与图片版本，视觉证据由助手检查。
+
+测试中 Windows 默认 Python 启动器不可用，改用有 Pillow 的 Codex 内置 Python 完成了组装。
 
 ## 漫画示例
 
